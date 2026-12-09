@@ -1,6 +1,6 @@
 # opencode-free-proxy
 
-Un proxy local chiquito que te da una API compatible con OpenAI para usar los modelos **gratis** de OpenCode Zen (como `muse-ember-1.1-free`) desde cualquier cliente: Cursor, Cline, Continue, tu propio script, lo que sea.
+Un proxy local chiquito que te da una API compatible con OpenAI para usar los modelos **gratis** de OpenCode Zen (como `muse-ember-1.1-free`) desde cualquier cliente: Claude Code, Cline, Continue, Dsh, Zcode, tu propio script, lo que sea.
 
 Por dentro levanta `opencode serve`, el cliente oficial de OpenCode, y le pasa tus mensajes. No usa llaves de pago ni suscripcion.
 
