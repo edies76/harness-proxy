@@ -4,7 +4,8 @@
   "description": "API local compatible con OpenAI para usar los modelos gratis de OpenCode Zen desde cualquier cliente, usando el cliente oficial opencode serve.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "start:unified": "node unified-proxy.js"
   },
   "engines": {
     "node": ">=18"

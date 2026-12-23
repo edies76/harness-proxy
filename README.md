@@ -1,3 +1,30 @@
+# harness-proxy
+
+Proxy local unico (puerto `3090`) compatible con OpenAI y Anthropic para harnesses de IA, con varios providers detras del mismo proceso: Codex, OpenCode Free, Grok, Kiro CLI, Laxgate, SandBase, SubQ y XPL, entre otros.
+
+## interfaz grafica de escritorio
+
+Abre `Iniciar Proxy.bat` (Windows). Levanta `unified-proxy.js` en segundo plano si no esta corriendo y abre la interfaz en una ventana de app (Edge o Chrome en modo `--app`):
+
+```
+http://127.0.0.1:3090/__ui
+```
+
+Tambien puedes arrancarlo a mano con `node unified-proxy.js` y abrir esa URL en el navegador.
+
+La interfaz permite:
+
+- ver la RAM real del proxy y de sus procesos hijos;
+- **Liberar RAM**: apagar los procesos locales (codex-proxy en `:8787` y `opencode serve` en `:4096`), que vuelven a arrancar solos cuando se necesitan;
+- **Apagar**: detener todo el proxy;
+- prender o apagar cada provider y cada modelo con switches individuales y maestros. Lo apagado responde `503` y se oculta de `/models`. El estado se guarda en `proxy-state.json` (local, no se sube al repo);
+- **Probar** cada modelo con una peticion real, mostrando codigo HTTP, latencia y respuesta.
+
+Archivos: `unified-proxy.js` (proxy), `proxy-ui.js` (API de control `/__api/*` y `/__ui`), `proxy-ui.html` (interfaz), `kiro-cli-bridge.js` (puente a `kiro-cli` oficial por ACP), `launch-proxy-gui.ps1` e `Iniciar Proxy.bat` (lanzadores).
+
+Las llaves de los providers remotos se leen de variables de entorno o de archivos en tu carpeta de usuario (por ejemplo `~/.config/<provider>/api-key`); no van en el repo.
+
+---
 # opencode-free-proxy
 
 Un proxy local chiquito que te da una API compatible con OpenAI para usar los modelos **gratis** de OpenCode Zen (como `muse-ember-1.1-free`) desde cualquier cliente: Claude Code, Cline, Continue, Dsh, Zcode, tu propio script, lo que sea.

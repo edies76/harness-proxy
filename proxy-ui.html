@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Proxy :3090</title>
+<style>
+  :root {
+    --bg: #0f0f11;
+    --panel: #161618;
+    --hover: #1e1e21;
+    --line: #27272a;
+    --line-soft: #202023;
+    --fg: #f4f4f5;
+    --fg2: #a1a1aa;
+    --fg3: #71717a;
+    --on: #3f9f6a;
+    --ok: #4ade80;
+    --bad: #f87171;
+    --mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 13px/1.4 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+    display: grid; grid-template-rows: 44px 1fr; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  .mono { font-family: var(--mono); }
+
+  /* Top bar */
+  .top {
+    display: flex; align-items: center; gap: 14px; padding: 0 12px 0 14px;
+    border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+  .brand .port { font-family: var(--mono); color: var(--fg2); font-weight: 400; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fg3); flex: none; }
+  .dot.on { background: var(--on); }
+  .dot.off { background: #b45454; }
+  .meta { color: var(--fg3); font-size: 12px; white-space: nowrap; }
+  .ram { font-family: var(--mono); font-size: 12px; color: var(--fg2); white-space: nowrap; padding-left: 12px; border-left: 1px solid var(--line); }
+  .ram b { color: var(--fg); font-weight: 500; }
+  .spacer { flex: 1; }
+  .search { position: relative; width: 240px; }
+  .search svg { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--fg3); }
+  .search input {
+    width: 100%; height: 28px; padding: 0 8px 0 28px; border-radius: 6px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--fg); font: inherit; outline: none;
+  }
+  .search input:focus { border-color: #3f3f46; }
+  .search input::placeholder { color: var(--fg3); }
+  .tbtn {
+    height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--fg2); font-size: 12.5px; white-space: nowrap;
+  }
+  .tbtn:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+  .tbtn.danger:hover:not(:disabled) { color: var(--bad); }
+  .tbtn.confirm { color: var(--bad); border-color: #5a2a2a; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 260px 1fr; min-height: 0; }
+  .side { border-right: 1px solid var(--line); overflow-y: auto; background: var(--panel); padding: 8px 6px 16px; }
+  .side h2 { margin: 14px 8px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; color: var(--fg3); text-transform: uppercase; }
+  .item {
+    display: grid; grid-template-columns: 8px 1fr auto auto auto; align-items: center; gap: 8px;
+    width: 100%; height: 32px; padding: 0 8px; border-radius: 6px; text-align: left; color: var(--fg2);
+  }
+  .item:hover { background: var(--hover); }
+  .item.sel { background: #232326; color: var(--fg); }
+  .item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .mb, .item .cnt { font-family: var(--mono); font-size: 11px; color: var(--fg3); }
+  .item.disabled .nm { color: var(--fg3); }
+
+  .main { overflow-y: auto; min-width: 0; }
+  .banner { margin: 12px 16px 0; padding: 8px 12px; border: 1px solid #4a2626; border-radius: 6px; color: #fca5a5; font-size: 12.5px; display: none; }
+  .banner.show { display: block; }
+
+  .group { border-bottom: 1px solid var(--line); }
+  .ghead {
+    position: sticky; top: 0; z-index: 2; background: var(--bg);
+    display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .ghead .title { font-weight: 600; font-size: 13.5px; }
+  .ghead .route { font-family: var(--mono); font-size: 11.5px; color: var(--fg3); }
+  .ghead .info { font-family: var(--mono); font-size: 11.5px; color: var(--fg3); }
+  .ghead .state { font-size: 12px; color: var(--fg3); }
+  .link { color: var(--fg2); font-size: 12px; padding: 3px 6px; border-radius: 4px; }
+  .link:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+  .pbtn { height: 24px; padding: 0 9px; border-radius: 5px; border: 1px solid var(--line); color: var(--fg2); font-size: 12px; }
+  .pbtn:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+
+  .row {
+    display: grid; grid-template-columns: 34px minmax(180px, 1fr) minmax(0, auto) 72px; align-items: center; gap: 10px;
+    height: 38px; padding: 0 16px; border-bottom: 1px solid var(--line-soft);
+  }
+  .row:hover { background: #141416; }
+  .row .mid { font-family: var(--mono); font-size: 12.5px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .mid .lbl { font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: var(--fg3); margin-left: 8px; font-size: 12px; }
+  .row.off .mid { color: var(--fg3); }
+  .res { font-family: var(--mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; text-align: right; }
+  .res.ok { color: var(--ok); }
+  .res.err { color: var(--bad); }
+  .res.wait { color: var(--fg3); }
+  .test {
+    height: 24px; border-radius: 5px; border: 1px solid var(--line); color: var(--fg2); font-size: 12px;
+  }
+  .test:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+  .empty { padding: 32px 16px; color: var(--fg3); text-align: center; }
+
+  /* Switch */
+  .sw { position: relative; display: inline-block; width: 28px; height: 16px; flex: none; }
+  .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .sl { position: absolute; inset: 0; border-radius: 999px; background: #3f3f46; transition: background .12s; cursor: pointer; }
+  .sl:before { content: ""; position: absolute; width: 12px; height: 12px; left: 2px; top: 2px; border-radius: 50%; background: #d4d4d8; transition: transform .12s; }
+  .sw input:checked + .sl { background: var(--on); }
+  .sw input:checked + .sl:before { transform: translateX(12px); background: #fff; }
+  .sw input:disabled + .sl { opacity: .4; cursor: default; }
+  .sw input:focus-visible + .sl { outline: 1px solid #71717a; outline-offset: 2px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: #232326; border: 1px solid #3f3f46; color: var(--fg); padding: 6px 12px; border-radius: 6px; font-size: 12.5px;
+    opacity: 0; pointer-events: none; transition: opacity .15s;
+  }
+  .toast.show { opacity: 1; }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2c2c30; border: 3px solid transparent; background-clip: padding-box; border-radius: 10px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="dot" id="liveDot"></span>Proxy <span class="port">:3090</span></div>
+    <span class="meta" id="liveMeta">Conectando...</span>
+    <span class="ram" id="ramBox">RAM <b id="ramTotal">--</b> <span id="ramDetail"></span></span>
+    <div class="spacer"></div>
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="text" id="searchInput" placeholder="Buscar modelo..." spellcheck="false" />
+    </label>
+    <button class="tbtn" id="btnFreeRam" title="Detiene los procesos hijos locales para liberar memoria">Liberar RAM</button>
+    <button class="tbtn" id="btnRefresh">Recargar</button>
+    <button class="tbtn danger" id="btnShutdown">Apagar</button>
+  </header>
+
+  <div class="layout">
+    <nav class="side" id="side"></nav>
+    <main class="main" id="main">
+      <div class="banner" id="banner">El proxy no responde. Abre "Iniciar Proxy" desde el escritorio para volver a iniciarlo.</div>
+      <div class="empty" id="loading">Cargando...</div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var S = {
+    data: null,
+    selected: "all",
+    search: "",
+    tests: {},
+    testing: 0,
+    shutdownArm: false,
+    connected: false
+  };
+
+  var LOCAL_IDS = ["codex", "opencode-free"];
+  var ORDER = ["codex", "opencode-free", "kiro", "laxgate", "sandbase", "subq", "grok", "xpl"];
+  var SHORT = { "codex": "Codex", "opencode-free": "OpenCode Free", "grok": "Grok", "kiro": "Kiro CLI", "laxgate": "Laxgate", "sandbase": "SandBase", "subq": "SubQ", "xpl": "XPL" };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function fmtUp(sec) {
+    sec = Math.max(0, Number(sec) || 0);
+    if (sec < 60) return sec + " s";
+    var m = Math.floor(sec / 60);
+    if (m < 60) return m + " min";
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + " h " + (m % 60) + " min";
+    return Math.floor(h / 24) + " d " + (h % 24) + " h";
+  }
+  function mb(v) { return v == null ? "" : Math.round(v) + " MB"; }
+  function fmtLat(ms) { return ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms"; }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2400);
+  }
+
+  function api(path, body) {
+    var opts = body !== undefined
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      : { method: "GET", cache: "no-store" };
+    return fetch(path, opts).then(function (r) { return r.json(); });
+  }
+
+  function providers() {
+    if (!S.data) return [];
+    var list = (S.data.providers || []).slice();
+    list.sort(function (a, b) { return ORDER.indexOf(a.id) - ORDER.indexOf(b.id); });
+    return list;
+  }
+
+  function loadStatus() {
+    return api("/__api/status").then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || "respuesta inválida");
+      S.data = d;
+      S.connected = true;
+      $("liveDot").className = "dot on";
+      $("liveMeta").textContent = "Activo " + fmtUp(d.proxy.uptimeSec) + " · PID " + d.proxy.pid;
+      $("ramTotal").textContent = mb(d.proxy.totalRamMb);
+      $("ramDetail").textContent = "(proxy " + Math.round(d.proxy.ramMb) + " + hijos " + Math.round(d.proxy.childrenRamMb) + ")";
+      $("banner").classList.remove("show");
+      render();
+    }).catch(function (e) {
+      S.connected = false;
+      $("liveDot").className = "dot off";
+      $("liveMeta").textContent = "Sin conexión: " + String(e && e.message || e).slice(0, 80);
+      $("banner").classList.add("show");
+      if (!S.data) $("loading").textContent = "No se pudo cargar el estado del proxy.";
+    });
+  }
+
+  function modelMatches(m, q) {
+    if (!q) return true;
+    return m.id.toLowerCase().indexOf(q) !== -1 || String(m.label || "").toLowerCase().indexOf(q) !== -1;
+  }
+
+  function renderSide() {
+    var list = providers();
+    var total = 0, active = 0;
+    list.forEach(function (p) {
+      total += p.models.length;
+      p.models.forEach(function (m) { if (p.enabled && m.enabled) active++; });
+    });
+    var h = [];
+    h.push('<button class="item' + (S.selected === "all" ? " sel" : "") + '" data-sel="all">' +
+      '<span></span><span class="nm">Todos los modelos</span><span></span><span class="cnt">' + active + "/" + total + '</span><span></span></button>');
+
+    [["Procesos locales", function (p) { return LOCAL_IDS.indexOf(p.id) !== -1; }],
+     ["APIs remotas", function (p) { return LOCAL_IDS.indexOf(p.id) === -1; }]].forEach(function (sec) {
+      var items = list.filter(sec[1]);
+      if (!items.length) return;
+      h.push("<h2>" + sec[0] + "</h2>");
+      items.forEach(function (p) {
+        var act = p.models.filter(function (m) { return p.enabled && m.enabled; }).length;
+        var dotCls = !p.enabled ? "" : (p.hasChild && !p.childRunning ? "" : "on");
+        var ramTxt = (p.hasChild || p.kind === "local-service") && p.childRunning && p.childRamMb != null ? mb(p.childRamMb) : "";
+        h.push('<button class="item' + (S.selected === p.id ? " sel" : "") + (p.enabled ? "" : " disabled") + '" data-sel="' + esc(p.id) + '">' +
+          '<span class="dot ' + dotCls + '"></span>' +
+          '<span class="nm">' + esc(SHORT[p.id] || p.name) + '</span>' +
+          '<span class="mb">' + ramTxt + '</span>' +
+          '<span class="cnt">' + act + "/" + p.models.length + '</span>' +
+          '<label class="sw" data-stop="1" title="' + (p.enabled ? "Apagar provider" : "Prender provider") + '">' +
+            '<input type="checkbox" data-prov="' + esc(p.id) + '"' + (p.enabled ? " checked" : "") + ' /><span class="sl"></span>' +
+          '</label></button>');
+      });
+    });
+    $("side").innerHTML = h.join("");
+  }
+
+  function resultHtml(key) {
+    var t = S.tests[key];
+    if (!t) return "";
+    if (t.loading) return '<span class="res wait">probando...</span>';
+    if (t.ok) return '<span class="res ok" title="' + esc(t.preview) + '">' + t.status + " · " + fmtLat(t.latencyMs) + ' · "' + esc(t.preview) + '"</span>';
+    return '<span class="res err" title="' + esc(t.error) + '">' + (t.status || "ERR") + " · " + fmtLat(t.latencyMs || 0) + " · " + esc(t.error || "error") + "</span>";
+  }
+
+  function renderMain() {
+    var list = providers();
+    var q = S.search.trim().toLowerCase();
+    var groups = S.selected === "all" ? list : list.filter(function (p) { return p.id === S.selected; });
+    var h = ['<div class="banner' + (S.connected ? "" : " show") + '" id="banner">El proxy no responde. Abre "Iniciar Proxy" desde el escritorio para volver a iniciarlo.</div>'];
+    var shown = 0;
+
+    groups.forEach(function (p) {
+      var models = p.models.filter(function (m) { return modelMatches(m, q); });
+      if (q && !models.length) return;
+      shown++;
+      var info = "";
+      if (p.hasChild) {
+        info = p.childRunning
+          ? "PID " + p.childPid + " · " + mb(p.childRamMb) + " · :" + p.port
+          : "proceso detenido · :" + p.port;
+      } else if (p.kind === "local-service") {
+        info = (p.childRunning ? "servicio activo" : "servicio inactivo") + (p.childRunning && p.childRamMb != null ? " · " + mb(p.childRamMb) : "") + " · :" + p.port;
+      }
+      var procBtn = "";
+      if (p.hasChild) {
+        procBtn = p.childRunning
+          ? '<button class="pbtn" data-act="child-stop" data-prov="' + esc(p.id) + '">Detener proceso</button>'
+          : '<button class="pbtn" data-act="child-start" data-prov="' + esc(p.id) + '"' + (p.enabled ? "" : " disabled") + '>Iniciar proceso</button>';
+      }
+      h.push('<section class="group">');
+      h.push('<div class="ghead">' +
+        '<span class="title">' + esc(SHORT[p.id] || p.name) + '</span>' +
+        '<span class="route">' + esc(p.route) + '</span>' +
+        (p.enabled ? "" : '<span class="state">apagado</span>') +
+        (info ? '<span class="info">' + esc(info) + '</span>' : "") +
+        '<span class="spacer"></span>' + procBtn +
+        '<button class="link" data-act="models-all" data-prov="' + esc(p.id) + '"' + (p.enabled ? "" : " disabled") + '>Prender todos</button>' +
+        '<button class="link" data-act="models-none" data-prov="' + esc(p.id) + '"' + (p.enabled ? "" : " disabled") + '>Apagar todos</button>' +
+        '</div>');
+      models.forEach(function (m) {
+        var key = p.id + "::" + m.id;
+        var t = S.tests[key];
+        var off = !p.enabled || !m.enabled;
+        h.push('<div class="row' + (off ? " off" : "") + '">' +
+          '<label class="sw" title="' + (m.enabled ? "Apagar modelo" : "Prender modelo") + '">' +
+            '<input type="checkbox" data-model="' + esc(m.id) + '" data-prov="' + esc(p.id) + '"' + (m.enabled ? " checked" : "") + (p.enabled ? "" : " disabled") + ' /><span class="sl"></span>' +
+          '</label>' +
+          '<span class="mid" title="' + esc(m.id) + '">' + esc(m.id) + (m.label && m.label !== m.id ? '<span class="lbl">' + esc(m.label) + "</span>" : "") + '</span>' +
+          '<span>' + resultHtml(key) + '</span>' +
+          '<button class="test" data-act="test" data-prov="' + esc(p.id) + '" data-model="' + esc(m.id) + '"' + (off || (t && t.loading) ? " disabled" : "") + '>' + (t && t.loading ? "..." : "Probar") + '</button>' +
+          '</div>');
+      });
+      h.push("</section>");
+    });
+    if (!shown) h.push('<div class="empty">Sin resultados.</div>');
+    $("main").innerHTML = h.join("");
+  }
+
+  function render() {
+    if (!S.data) return;
+    renderSide();
+    renderMain();
+  }
+
+  // Sidebar
+  $("side").addEventListener("click", function (e) {
+    if (e.target.closest("[data-stop]")) return;
+    var it = e.target.closest("[data-sel]");
+    if (!it) return;
+    S.selected = it.getAttribute("data-sel");
+    render();
+  });
+  $("side").addEventListener("change", function (e) {
+    var inp = e.target;
+    if (!inp.hasAttribute("data-prov")) return;
+    var prov = inp.getAttribute("data-prov");
+    var en = inp.checked;
+    api("/__api/toggle-provider", { provider: prov, enabled: en }).then(function () {
+      toast((SHORT[prov] || prov) + (en ? " encendido" : " apagado"));
+      return loadStatus();
+    });
+  });
+
+  // Main pane
+  $("main").addEventListener("change", function (e) {
+    var inp = e.target;
+    if (!inp.hasAttribute("data-model")) return;
+    var prov = inp.getAttribute("data-prov"), model = inp.getAttribute("data-model"), en = inp.checked;
+    api("/__api/toggle-model", { provider: prov, model: model, enabled: en }).then(function () {
+      toast(model + (en ? " prendido" : " apagado"));
+      return loadStatus();
+    });
+  });
+  $("main").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b) return;
+    var act = b.getAttribute("data-act"), prov = b.getAttribute("data-prov");
+    if (act === "child-stop" || act === "child-start") {
+      b.disabled = true;
+      api("/__api/child-action", { provider: prov, action: act === "child-stop" ? "stop" : "start" }).then(function (r) {
+        toast(r.ok ? (act === "child-stop" ? "Proceso detenido" : "Proceso iniciado") : "Error: " + (r.error || ""));
+        return loadStatus();
+      });
+    } else if (act === "models-all" || act === "models-none") {
+      var en = act === "models-all";
+      api("/__api/toggle-provider-models", { provider: prov, enabled: en }).then(function () { return loadStatus(); });
+    } else if (act === "test") {
+      var model = b.getAttribute("data-model");
+      var key = prov + "::" + model;
+      S.tests[key] = { loading: true };
+      S.testing++;
+      renderMain();
+      api("/__api/test-model", { provider: prov, model: model }).then(function (r) {
+        S.tests[key] = r;
+      }).catch(function () {
+        S.tests[key] = { ok: false, status: 0, latencyMs: 0, error: "sin respuesta del proxy" };
+      }).then(function () {
+        S.testing = Math.max(0, S.testing - 1);
+        renderMain();
+      });
+    }
+  });
+
+  $("searchInput").addEventListener("input", function (e) {
+    S.search = e.target.value || "";
+    if (S.search) S.selected = "all";
+    render();
+  });
+  $("btnRefresh").addEventListener("click", function () { loadStatus().then(function () { toast("Actualizado"); }); });
+  $("btnFreeRam").addEventListener("click", function () {
+    api("/__api/child-action", { action: "stop-all" }).then(function () {
+      toast("Procesos hijos detenidos");
+      return loadStatus();
+    });
+  });
+  $("btnShutdown").addEventListener("click", function () {
+    var b = $("btnShutdown");
+    if (!S.shutdownArm) {
+      S.shutdownArm = true;
+      b.textContent = "¿Apagar?";
+      b.classList.add("confirm");
+      setTimeout(function () { S.shutdownArm = false; b.textContent = "Apagar"; b.classList.remove("confirm"); }, 3500);
+      return;
+    }
+    api("/__api/shutdown", {}).then(function () { toast("Proxy apagado"); setTimeout(loadStatus, 500); }).catch(function () {});
+  });
+
+  loadStatus();
+  setInterval(function () {
+    if (S.testing > 0) return;
+    if (document.activeElement && document.activeElement.type === "checkbox") return;
+    loadStatus();
+  }, 5000);
+})();
+</script>
+</body>
+</html>

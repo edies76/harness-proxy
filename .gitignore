@@ -1,3 +1,17 @@
 node_modules/
 *.log
 .env
+.env.*
+proxy-state.json
+*.bak
+*.bak*
+backups/
+*.png
+*.jsonl
+kiro-cli-runtime/
+kiro-bridge.js.disabled
+.config/
+client-key.txt
+internal-secret
+kiro-auth-token.json
+*credentials*
