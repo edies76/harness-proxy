@@ -1,111 +1,55 @@
 # harness-proxy
 
-Proxy local unico (puerto `3090`) compatible con OpenAI y Anthropic para harnesses de IA, con varios providers detras del mismo proceso: Codex, OpenCode Free, Grok, Kiro CLI, Laxgate, SandBase, SubQ y XPL, entre otros.
+Proxy local unificado que da una API compatible con OpenAI y Anthropic para usar varios providers de IA (Codex, OpenCode Free, Grok, Kiro CLI, Laxgate, SandBase, SubQ y XPL) desde cualquier harness, todo en un solo proceso en el puerto `3090`.
+Incluye una interfaz grafica de escritorio para ver la RAM, prender o apagar providers y modelos, y probar cada modelo con un clic.
 
-## interfaz grafica de escritorio
+## Inicio rapido (3 pasos)
 
-Abre `Iniciar Proxy.bat` (Windows). Levanta `unified-proxy.js` en segundo plano si no esta corriendo y abre la interfaz en una ventana de app (Edge o Chrome en modo `--app`):
+1. **Requisitos:** [Node.js](https://nodejs.org) 18 o mas nuevo. No hace falta `npm install`: el proxy no tiene dependencias. Pensado para Windows.
+2. **Descargar:**
+   ```bash
+   git clone https://github.com/edies76/harness-proxy.git
+   cd harness-proxy
+   ```
+   O usa el boton **Code → Download ZIP** en GitHub y descomprime la carpeta.
+3. **Ejecutar:**
+   - **Windows:** doble clic en `Iniciar Proxy.bat`. Arranca el proxy en segundo plano y abre la interfaz en una ventana de app.
+   - **O desde la terminal:** `npm start` y abre `http://127.0.0.1:3090/__ui` en el navegador.
 
-```
-http://127.0.0.1:3090/__ui
-```
+## Que trae la interfaz (`/__ui`)
 
-Tambien puedes arrancarlo a mano con `node unified-proxy.js` y abrir esa URL en el navegador.
+- **RAM en vivo** del proxy y de sus procesos hijos.
+- **Liberar RAM:** apaga los procesos locales (`codex-proxy` en `:8787` y `opencode serve` en `:4096`); se vuelven a arrancar solos cuando un cliente los necesita.
+- **Apagar:** detiene todo el proxy.
+- **Switches por provider y por modelo**, con interruptores maestros. Lo que apagues responde `503` y se oculta de `/models`. El estado se guarda en `proxy-state.json`, que es local y no se sube al repo.
+- **Probar** en cada modelo: manda una peticion real y muestra el codigo HTTP, la latencia y la respuesta.
 
-La interfaz permite:
+## Providers
 
-- ver la RAM real del proxy y de sus procesos hijos;
-- **Liberar RAM**: apagar los procesos locales (codex-proxy en `:8787` y `opencode serve` en `:4096`), que vuelven a arrancar solos cuando se necesitan;
-- **Apagar**: detener todo el proxy;
-- prender o apagar cada provider y cada modelo con switches individuales y maestros. Lo apagado responde `503` y se oculta de `/models`. El estado se guarda en `proxy-state.json` (local, no se sube al repo);
-- **Probar** cada modelo con una peticion real, mostrando codigo HTTP, latencia y respuesta.
+Cada provider tiene su propia ruta. En tu cliente usa la base URL `http://127.0.0.1:3090` + la ruta del provider, y cualquier valor como API key (salvo que se indique otra cosa).
 
-Archivos: `unified-proxy.js` (proxy), `proxy-ui.js` (API de control `/__api/*` y `/__ui`), `proxy-ui.html` (interfaz), `kiro-cli-bridge.js` (puente a `kiro-cli` oficial por ACP), `launch-proxy-gui.ps1` e `Iniciar Proxy.bat` (lanzadores).
-
-Las llaves de los providers remotos se leen de variables de entorno o de archivos en tu carpeta de usuario (por ejemplo `~/.config/<provider>/api-key`); no van en el repo.
-
----
-# opencode-free-proxy
-
-Un proxy local chiquito que te da una API compatible con OpenAI para usar los modelos **gratis** de OpenCode Zen (como `muse-ember-1.1-free`) desde cualquier cliente: Claude Code, Cline, Continue, Dsh, Zcode, tu propio script, lo que sea.
-
-Por dentro levanta `opencode serve`, el cliente oficial de OpenCode, y le pasa tus mensajes. No usa llaves de pago ni suscripcion.
-
-## requisitos
-
-- [Node.js](https://nodejs.org) 18 o mas nuevo
-- el CLI de OpenCode: `npm i -g opencode-ai`
-
-## instalar y correr
-
-```bash
-git clone https://github.com/edies76/opencode-free-proxy.git
-cd opencode-free-proxy
-npm start
-```
-
-No hay dependencias que instalar, solo `npm start`. Vas a ver algo como:
-
-```
-opencode-free-proxy escuchando en http://127.0.0.1:3090/v1
-```
-
-## configurar tu cliente
-
-| ajuste | valor |
-| --- | --- |
-| base URL | `http://localhost:3090/v1` |
-| API key | cualquiera (ej. `x`) |
-| modelo | `muse-ember-1.1-free` |
-
-**curl**
-
-```bash
-curl http://localhost:3090/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer x" \
-  -d '{"model":"muse-ember-1.1-free","messages":[{"role":"user","content":"hola"}]}'
-```
-
-**Cline** (VS Code): Settings > API Provider: *OpenAI Compatible* > Base URL `http://localhost:3090/v1` > API Key `x` > Model ID `muse-ember-1.1-free`.
-
-**Continue**: en `config.yaml`
-
-```yaml
-models:
-  - name: Ember 1.1 (opencode free)
-    provider: openai
-    model: muse-ember-1.1-free
-    apiBase: http://localhost:3090/v1
-    apiKey: x
-```
-
-## modelos
-
-`GET http://localhost:3090/v1/models` te lista los gratis conocidos: `muse-ember-1.1-free`, `big-pickle`, `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free`, y otros.
-
-## opciones
-
-| variable | default | que hace |
+| Provider | Ruta | Que necesita |
 | --- | --- | --- |
-| `PORT` | `3090` | puerto del proxy |
-| `OPENCODE_PORT` | `4096` | puerto de `opencode serve` |
-| `OPENCODE_BIN` | se busca solo | ruta al ejecutable de opencode |
-| `IDLE_MINUTES` | `10` | apaga `opencode serve` tras ese tiempo sin uso (`0` = nunca) |
+| Codex | `/codex/v1` | `codex-proxy` instalado en `~/.codex-proxy-venv` (codigo en `~/.codex-proxy-src`) y su llave local en `~/.codex-proxy-data/client-key.txt`. El proxy lo arranca solo. `/v1` sin prefijo tambien va a Codex. |
+| OpenCode Free | `/opencode-free/v1` | El CLI de OpenCode (`npm i -g opencode-ai`). El proxy arranca `opencode serve` en `:4096` cuando hace falta. |
+| Grok | `/grok/v1` | El forwarder OAuth local de Grok corriendo en `127.0.0.1:4208` y su clave interna en `~/.codex/codex-router/internal-secret` (o la ruta en `GROK_INTERNAL_SECRET_FILE`). |
+| Kiro CLI | `/kiro/v1` | Kiro CLI instalado (`%LOCALAPPDATA%\Kiro-Cli\kiro-cli.exe`) con sesion iniciada mediante `kiro-cli login`. |
+| Laxgate | `/laxgate/v1` | `LAXGATE_API_KEY` o el archivo `~/.config/laxgate/api-key`. |
+| SandBase | `/sandbase/v1` | `SANDBASE_API_KEY` o el archivo `~/.config/sandbase/api-key`. |
+| SubQ | `/subq/v1` | `SUBQ_API_KEY`, `SUBQUADRATIC_API_KEY` o el archivo `~/.config/subq/api-key`. |
+| XPL (Experiential Labs) | `/xpl/v1` | `XPL_API_KEY`, `EXPLABS_API_KEY`, el archivo `~/.config/experientiallabs/api-key` o `XPL_API_KEY` en `~/.dsh/.credentials.yaml`. |
 
-Ejemplo en Windows (PowerShell): `$env:PORT=3091; npm start`
+Si a un provider remoto le falta la llave, sus peticiones responden `503` con el aviso de que la llave no esta configurada. Las variables opcionales estan en `.env.example`. El proxy no carga archivos `.env` solo: define las variables en tu entorno.
 
-## streaming y tools
+## Seguridad
 
-- `stream: true` funciona, pero la respuesta llega completa de una vez (opencode responde todo junto y el proxy lo manda en formato SSE).
-- las tools (function calling) van emuladas por prompt, asi que pueden fallar con modelos chiquitos.
+- El proxy solo escucha en tu PC (`127.0.0.1`). No lo expongas a internet.
+- Las llaves se leen de variables de entorno o de archivos en tu carpeta de usuario. Nunca se guardan en el repo, y `.gitignore` excluye `.env`, archivos de llaves, logs, respaldos y `proxy-state.json`.
 
-## ojo
+## Version anterior
 
-- el uso gratis de OpenCode Zen es limitado por IP por dia y se reinicia a las 00:00 UTC (7 pm hora Colombia). cuando se acaba, el proxy responde `429`.
-- el uso esta sujeto a los [terminos de OpenCode](https://opencode.ai/docs/).
-- el proxy solo escucha en tu PC (`127.0.0.1`), no lo expongas a internet.
+`server.js` sigue incluido como version anterior de un solo provider (OpenCode Free) y se ejecuta con `npm run start:legacy`.
 
-## licencia
+## Licencia
 
 MIT

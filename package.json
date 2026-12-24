@@ -1,11 +1,11 @@
 {
-  "name": "opencode-free-proxy",
-  "version": "1.0.0",
-  "description": "API local compatible con OpenAI para usar los modelos gratis de OpenCode Zen desde cualquier cliente, usando el cliente oficial opencode serve.",
-  "main": "server.js",
+  "name": "harness-proxy",
+  "version": "1.1.0",
+  "description": "Proxy local unificado compatible con OpenAI y Anthropic para varios providers (Codex, OpenCode Free, Grok, Kiro CLI, Laxgate, SandBase, SubQ, XPL), con interfaz grafica de escritorio.",
+  "main": "unified-proxy.js",
   "scripts": {
-    "start": "node server.js",
-    "start:unified": "node unified-proxy.js"
+    "start": "node unified-proxy.js",
+    "start:legacy": "node server.js"
   },
   "engines": {
     "node": ">=18"
